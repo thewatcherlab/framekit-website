@@ -115,7 +115,7 @@
 	margin-right: 0.75rem;
 	overflow: hidden;
 	border-radius: 0.75rem;
-	background: #292524;
+	background: #17151f;
 }
 
 .logo-glyph {
@@ -123,28 +123,28 @@
 	inset: 0;
 	width: 100%;
 	height: 100%;
-	color: #a78bfa;
 }
 
-.logo-corners {
+.logo-stem {
 	transform-origin: center;
 	transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
-.logo-lens {
-	fill: #8b5cf6;
+.logo-dot {
+	fill: #ede9fe;
+	transform-box: fill-box;
 	transform-origin: center;
 	transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
-/* A shutter press: the corners close in on the lens. */
-.logo:hover .logo-corners,
-.logo:focus-visible .logo-corners {
+/* A record press: the F pulls back and the dot swells. */
+.logo:hover .logo-stem,
+.logo:focus-visible .logo-stem {
 	transform: scale(0.82);
 }
 
-.logo:hover .logo-lens,
-.logo:focus-visible .logo-lens {
+.logo:hover .logo-dot,
+.logo:focus-visible .logo-dot {
 	transform: scale(1.2);
 }
 
