@@ -1,33 +1,124 @@
-/*
- * Shared by the bug report endpoints: /api/report (sends the email), /api/report/upload (puts
- * videos in R2) and /api/report/file/... (plays them back from the email's links).
- */
-import { env } from "cloudflare:workers";
+import { Context, DateTime, Effect, Schema } from "effect";
+import { frame } from "../config/frame";
+
+const { videoBytes, partBytes } = frame.reportLimits;
+export const MAX_UPLOAD_PARTS = Math.ceil(videoBytes / partBytes);
+
+const REPORT_KEY_PATTERN = /^reports\/\d{4}-\d{2}-\d{2}\/[0-9a-f-]{36}\/[^/]{1,100}$/;
+
+export const ReportKey = Schema.String.check(Schema.isPattern(REPORT_KEY_PATTERN)).pipe(Schema.brand("ReportKey"));
+export type ReportKey = typeof ReportKey.Type;
+
+export const isReportKey = Schema.is(ReportKey);
+export const decodeReportKey = Schema.decodeUnknownEffect(ReportKey);
+const decodeReportKeySync = Schema.decodeUnknownSync(ReportKey);
+
+export const ReportTitle = Schema.Trim.check(Schema.isBetweenLength(1, 120));
+export const ReportEmail = Schema.Trim.check(
+	Schema.isPattern(/^[^\s@]+@[^\s@]+\.[^\s@]+$/),
+	Schema.isMaxLength(254),
+);
+export const ReportDescription = Schema.Trim.check(Schema.isBetweenLength(1, 5000));
+
+export const UploadVideoMeta = Schema.Struct({
+	name: Schema.String,
+	type: Schema.String.check(Schema.isPattern(/^video\//)),
+});
+
+export const UploadVideoSize = Schema.Finite.check(
+	Schema.isGreaterThan(0),
+	Schema.isLessThanOrEqualTo(videoBytes),
+);
+
+export const UploadRef = Schema.Struct({
+	key: ReportKey,
+	uploadId: Schema.String,
+});
+
+export const UploadPart = Schema.Struct({
+	partNumber: Schema.Finite,
+	etag: Schema.String,
+});
+
+export const UploadParts = Schema.Array(UploadPart).check(Schema.isBetweenLength(1, MAX_UPLOAD_PARTS));
+
+export const UploadPutParams = Schema.Struct({
+	key: ReportKey,
+	uploadId: Schema.String,
+	part: Schema.FiniteFromString.check(Schema.isInt(), Schema.isBetween({ minimum: 1, maximum: MAX_UPLOAD_PARTS })),
+});
+
+export const UploadPartLength = Schema.FiniteFromString.check(
+	Schema.isGreaterThan(0),
+	Schema.isLessThanOrEqualTo(partBytes),
+);
+
+export const decodeReportTitle = Schema.decodeUnknownEffect(ReportTitle);
+export const decodeReportEmail = Schema.decodeUnknownEffect(ReportEmail);
+export const decodeReportDescription = Schema.decodeUnknownEffect(ReportDescription);
+export const decodeUploadVideoMeta = Schema.decodeUnknownEffect(UploadVideoMeta);
+export const decodeUploadVideoSize = Schema.decodeUnknownEffect(UploadVideoSize);
+export const decodeUploadRef = Schema.decodeUnknownEffect(UploadRef);
+export const decodeUploadParts = Schema.decodeUnknownEffect(UploadParts);
+export const decodeUploadPutParams = Schema.decodeUnknownEffect(UploadPutParams);
+export const decodeUploadPartLength = Schema.decodeUnknownEffect(UploadPartLength);
+
+export class JsonApiError extends Schema.TaggedError<JsonApiError>()("JsonApiError", {
+	status: Schema.Int,
+	error: Schema.String,
+}) {}
+
+export class TextApiError extends Schema.TaggedError<TextApiError>()("TextApiError", {
+	status: Schema.Int,
+	message: Schema.String,
+}) {}
+
+export class RateLimitExceeded extends Schema.TaggedError<RateLimitExceeded>()("RateLimitExceeded", {
+	prefix: Schema.Literals(["report", "upload"]),
+}) {}
+
+export class StorageError extends Schema.TaggedError<StorageError>()("StorageError", {
+	operation: Schema.String,
+	cause: Schema.Defect(),
+}) {}
+
+export class DeliveryError extends Schema.TaggedError<DeliveryError>()("DeliveryError", {
+	channel: Schema.Literals(["resend", "discord"]),
+	status: Schema.optional(Schema.Int),
+	detail: Schema.String,
+}) {}
+
+export class ReportStorage extends Context.Service<
+	ReportStorage,
+	{
+		head(key: ReportKey): Effect.Effect<R2Object | null, StorageError>;
+		get(key: ReportKey, options: R2GetOptions): Effect.Effect<R2Object | R2ObjectBody | null, StorageError>;
+		delete(key: ReportKey): Effect.Effect<void, StorageError>;
+		createMultipartUpload(key: ReportKey, options: R2MultipartOptions): Effect.Effect<R2MultipartUpload, StorageError>;
+		resumeMultipartUpload(key: ReportKey, uploadId: string): Effect.Effect<R2MultipartUpload>;
+	}
+>()("framekit/lib/ReportStorage") {}
+
+export class RateLimiter extends Context.Service<
+	RateLimiter,
+	{
+		limit(request: Request, prefix: "report" | "upload"): Effect.Effect<void, RateLimitExceeded | StorageError>;
+	}
+>()("framekit/lib/RateLimiter") {}
 
 export const json = (status: number, body: Record<string, unknown>) =>
 	new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 export const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
-/** A filename that's safe in a header or a URL path: no control characters, slashes or quotes. */
 export const safeName = (name: string, fallback: string) =>
 	name
 		.replace(/[\u0000-\u001f\u007f/\\"]/g, "")
 		.trim()
 		.slice(-100) || fallback;
 
-/**
- * Report videos live at reports/<date>/<uuid>/<filename>. The uuid is random, so a key can't be
- * guessed: only the uploader and the report email know it. Nothing outside reports/ is served.
- */
-const KEY = /^reports\/\d{4}-\d{2}-\d{2}\/[0-9a-f-]{36}\/[^/]{1,100}$/;
-export const isReportKey = (key: string) => KEY.test(key);
-export const newReportKey = (filename: string) =>
-	`reports/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}/${safeName(filename, "video")}`;
-
-/** False when this IP is over the limit in wrangler.jsonc. The prefix keeps counters apart. */
-export const withinRateLimit = async (request: Request, prefix: string) => {
-	const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
-	const { success } = await env.REPORT_LIMITER.limit({ key: `${prefix}:${ip}` });
-	return success;
-};
+export const newReportKey = Effect.fnUntraced(function* (filename: string) {
+	const now = yield* DateTime.now;
+	const date = DateTime.formatIsoDateUtc(now);
+	return decodeReportKeySync(`reports/${date}/${crypto.randomUUID()}/${safeName(filename, "video")}`);
+});
