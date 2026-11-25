@@ -2,7 +2,7 @@
 
 The website for [FrameKit](https://framekit.thewatcherlab.com), a screenshot and screen recorder for Mac. Built with [Astro](https://astro.build) and hosted on Cloudflare Workers.
 
-Download the app on [Gumroad](https://fiqryq.gumroad.com/l/framekit).
+Buy the app on [Polar](https://polar.sh/thewatcherlab). After purchase, download the Mac zip from Polar.
 
 ## Run locally
 

@@ -1,11 +1,4 @@
 ---
-/*
- * The bug report form. Videos go first, to R2 in parts through /api/report/upload; then it
- * posts multipart form data to frame.reportEndpoint with title, email, description,
- * attachments (the images) and videos (the R2 keys). Files are checked here against
- * frame.reportLimits first; the server checks them again. "company" is a honeypot: people
- * never see it, so a filled one means a bot.
- */
 import { frame } from "../../config/frame";
 
 const { files, imageBytes, imageTotalBytes, videoBytes, partBytes } = frame.reportLimits;
@@ -68,7 +61,7 @@ const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 			maxlength="5000"
 			aria-describedby="report-description-hint report-description-error"></textarea>
 		<p class="field-hint" id="report-description-hint">
-			What you did, what you expected, and what happened instead. Your macOS and FrameKit versions help too.
+			Steps to reproduce and what happened. Include your macOS version.
 		</p>
 		<p class="field-error" id="report-description-error" hidden></p>
 	</div>
@@ -92,7 +85,7 @@ const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 			</svg>
 			<span class="dropzone-title">Drop files here, or <span class="dropzone-link">browse</span></span>
 			<span class="dropzone-hint" id="report-files-hint">
-				Images up to {mb(imageBytes)} ({mb(imageTotalBytes)} in all), videos up to {mb(videoBytes)}. Up to {files} files.
+				Up to {files} files · Images up to {mb(imageBytes)} · Videos up to {mb(videoBytes)}
 			</span>
 		</label>
 		<p class="field-error" id="report-files-error" hidden></p>
@@ -105,7 +98,7 @@ const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 	</div>
 
 	<div class="form-actions">
-		<button class="submit-btn" type="submit" data-submit>Send report</button>
+		<button class="button-primary" type="submit" data-submit>Send report</button>
 		<p class="form-status" role="status" aria-live="polite" data-status></p>
 	</div>
 </form>
@@ -147,7 +140,6 @@ const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 			if (field && id !== "report-files") field.setAttribute("aria-invalid", String(!!message));
 		};
 
-		// Keep the real input in step with the list, so the form still holds every file.
 		const sync = () => {
 			const transfer = new DataTransfer();
 			files.forEach((file) => transfer.items.add(file));
@@ -259,7 +251,6 @@ const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 			{ id: "report-description", check: (v: string) => (v ? "" : "Describe what happened.") },
 		];
 
-		// Errors show after a field is left or the form is sent, and clear as soon as it's fixed.
 		fields.forEach(({ id }) => {
 			const el = document.getElementById(id) as HTMLInputElement;
 			el.addEventListener("input", () => {
@@ -282,10 +273,11 @@ const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 			return firstInvalid;
 		};
 
-		/** A failed request, carrying the server's message when it sent one. */
+		class ReportServerError extends Error {}
+
 		const failed = async (response: Response) => {
 			const body = await response.json().catch(() => null);
-			return new Error(typeof body?.error === "string" ? body.error : "");
+			return new ReportServerError(typeof body?.error === "string" ? body.error : "");
 		};
 
 		const post = async (url: string, body: unknown) => {
@@ -298,10 +290,8 @@ const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 			return response.json();
 		};
 
-		// Videos already in R2, so trying again after a failure doesn't upload them twice.
 		const uploaded = new Map<File, string>();
 
-		/** Puts one video in R2 part by part, reporting progress from 0 to 1. Returns its key. */
 		const uploadVideo = async (file: File, progress: (done: number) => void) => {
 			const { key, uploadId } = await post(`${uploadUrl}?step=create`, {
 				name: file.name,
@@ -346,7 +336,6 @@ const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 				sent.focus();
 			};
 
-			// A filled honeypot is a bot: pretend it worked.
 			if ((form.elements.namedItem("company") as HTMLInputElement).value) return showSent();
 
 			submit.disabled = true;
@@ -371,13 +360,13 @@ const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 				videos.forEach((video) => data.append("videos", uploaded.get(video)!));
 
 				const response = await fetch(form.action, { method: "POST", body: data });
-				// The server says what was wrong when it can, like a file over the limit.
 				if (!response.ok) throw await failed(response);
 				showSent();
 			} catch (error) {
-				// A TypeError is the network failing; its message is the browser's, not ours.
-				const fromServer = error instanceof Error && !(error instanceof TypeError) && error.message;
-				const reason = fromServer ? `${error.message} ` : "Couldn’t send the report. ";
+				const reason =
+					error instanceof ReportServerError && error.message
+						? `${error.message} `
+						: "Couldn’t send the report. ";
 				status.classList.add("is-error");
 				status.innerHTML = "";
 				status.append(

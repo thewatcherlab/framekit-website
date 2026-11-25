@@ -7,18 +7,21 @@ import { frame } from "../config/frame";
 <MarketingLayout title="Download for Mac — FrameKit" description={`Download FrameKit for ${frame.requirement}.`}>
 	<article class="prose-page">
 		<h1>Download for Mac</h1>
-		<p>Open the download, move FrameKit to your Applications folder, then launch it. FrameKit lives in the menu bar.</p>
-		<p class="muted">{frame.requirement} · Version {frame.version} beta · {frame.price}</p>
-		<p class="dl-row start">
-			{frame.directDownload && <DownloadButton href={frame.download} />}
-			<DownloadButton href={frame.gumroad} label="Get it on Gumroad" tone="gumroad" icon="gumroad" />
-		</p>
-		<p>
-			FrameKit asks for Screen Recording the first time you capture, and for Accessibility, Camera, Microphone or
-			Speech Recognition only when a feature needs one.
-		</p>
+		<p>Unzip the download, drag FrameKit to Applications, and launch it from the menu bar.</p>
+		<p class="muted">{frame.requirement} · v{frame.version} · {frame.price}</p>
+		<div class="actions-row start">
+			<DownloadButton href={frame.checkout} />
+		</div>
+		{
+			frame.checkout && (
+				<p class="muted">
+					Checkout runs on Polar. Your zip is also in your receipt email.
+				</p>
+			)
+		}
+		<p>Permissions are requested only when a feature first needs them.</p>
 		<p class="muted">
-			Download or install problems: email <a href={`mailto:${frame.email}`}>{frame.email}</a>.
+			Need help? Email <a href={`mailto:${frame.email}`}>{frame.email}</a>.
 		</p>
 	</article>
 </MarketingLayout>

@@ -1,26 +1,15 @@
-/**
- * Facts about FrameKit for the marketing pages. Everything here comes from the app itself
- * (its README, settings and project), so change it here when the app changes.
- */
-
 const email = "framekit@thewatcherlab.com";
-const repo = "https://github.com/fiqryq/frame";
+const repo = "https://github.com/thewatcherlab/framekit";
 
 export const frame = {
 	name: "FrameKit",
-	version: "0.1",
-	description: "Menu bar screenshots, scrolling captures, and screen recordings. Markup editor and Recorder Studio included.",
+	version: "1.0.0",
+	description: "Menu bar screenshots, scrolling captures, and screen recordings. Edit and export on your Mac.",
 	email,
 	repo,
-	/** The newest release on GitHub. The repo has to be public for visitors to reach it. */
-	download: `${repo}/releases/latest`,
-	/** The FrameKit product page on Gumroad ($0+, pay what you want). */
-	gumroad: "https://fiqryq.gumroad.com/l/framekit",
-	/** Show the "Download for Mac" buttons (the direct download). Off while FrameKit is on Gumroad. */
-	directDownload: false,
+	checkout: "https://buy.polar.sh/polar_cl_r67y8oNHQ0kHyx0WE3wiwmtVvQtkNKO1h2viW2kby5r",
 	requirement: "macOS 26 or later",
-	price: "Free",
-	/** Where the bug report form posts (multipart: title, email, description, attachments). */
+	price: "Pay what you want",
 	reportEndpoint: "/api/report",
 	/**
 	 * Limits the bug report form checks before sending, and the API checks again.
@@ -41,58 +30,149 @@ export const frame = {
 
 export const faqs: { q: string; a: string; href?: string; link?: string }[] = [
 	{
-		q: "Is FrameKit free?",
-		a: "Yes. FrameKit is free to download and use, with no account, no trial and no license.",
+		q: "How much does FrameKit cost?",
+		a: "FrameKit is pay what you want on Polar. Enter $0 to download the full app for free, or pay any amount you think is fair to support development. Every feature and Sparkle update is included with no subscription.",
+	},
+	{
+		q: "How do I download and update FrameKit?",
+		a: "After checkout on Polar, your Mac zip arrives in your receipt email. Unzip it, drag FrameKit to Applications, and future updates install automatically through Sparkle.",
+		href: "/download",
+		link: "Install guide",
 	},
 	{
 		q: "Which version of macOS do I need?",
-		a: "macOS 26 or later.",
+		a: "FrameKit runs on macOS 26 or later and is built natively for Mac.",
 	},
 	{
-		q: "Why does FrameKit ask for permissions?",
-		a: "Only when a feature first needs one. Screen Recording takes screenshots and recordings, Accessibility drives Auto-Scroll and masks password fields, Camera and Microphone are for recordings, and Speech Recognition writes captions on your Mac.",
+		q: "Why does FrameKit ask for macOS permissions?",
+		a: "FrameKit requests each permission only the first time you use a feature that needs it. Screen Recording captures your display, Accessibility powers Auto-Scroll and automatic password masks, Camera and Mic record video and audio, and Speech Recognition generates on-device captions.",
 	},
 	{
-		q: "Where do my captures go?",
-		a: "To the folder set in Settings, your Desktop to begin with, and into Capture History. A floating preview after each capture lets you copy, save, drag or edit it.",
+		q: "Where are my screenshots and recordings saved?",
+		a: "Captures save locally to your chosen folder, Desktop by default, and appear in Capture History. A floating preview lets you copy, drag, save, edit, or share right after each shot.",
 	},
 	{
-		q: "Can I capture a whole web page?",
-		a: "Yes. Scrolling capture stitches the area into one long image while you scroll it, or scrolls it for you with Auto-Scroll. It works down and to the right.",
+		q: "Can I capture an entire scrolling web page?",
+		a: "Yes. Scrolling capture stitches long pages into a single image as you scroll, or scrolls vertically and horizontally for you with Auto-Scroll and a live preview.",
 	},
 	{
-		q: "Does the teleprompter show up in my recording?",
-		a: "No. Your notes sit under the notch or in the middle of the screen, and FrameKit keeps them out of the recording.",
+		q: "Does the teleprompter appear in my screen recording?",
+		a: "No. Your script floats beneath the MacBook notch or in the center of your screen while you record and stays hidden from the exported video.",
 	},
 	{
-		q: "Will a recording show my passwords?",
-		a: "Recorder Studio masks email and password fields automatically, from where the keyboard focus was while you recorded. You can add your own masks too.",
+		q: "Will my passwords or emails show up in recordings?",
+		a: "No. Recorder Studio detects where you typed into email and password fields and masks them automatically, and you can add custom masks anywhere else on screen.",
 	},
 	{
-		q: "Can I upload captures to the cloud?",
-		a: "Yes, to your own Cloudflare R2 or any S3-compatible bucket. Your credentials stay in the Keychain.",
+		q: "Can I share captures with a link from my own cloud?",
+		a: "Yes. Connect your own Cloudflare R2 or S3-compatible bucket to upload captures and create optional password-protected share links. Your bucket keys stay in macOS Keychain.",
 	},
 	{
-		q: "Does FrameKit collect any data?",
-		a: "No. FrameKit doesn't send anything anywhere, except the uploads you make to your own bucket.",
+		q: "Does FrameKit collect telemetry or analytics?",
+		a: "No. FrameKit collects zero telemetry, analytics, or crash tracking, and never requires an account.",
 		href: "/privacy",
-		link: "Privacy",
+		link: "Read the privacy policy",
 	},
 	{
-		q: "What should I do if I find a bug?",
-		a: "Send a note with what you did and what happened.",
+		q: "How do I report a bug or request a feature?",
+		a: "Send a quick note with what happened, your macOS version, and optional screenshots or screen recordings.",
 		href: "/report",
 		link: "Report a bug",
 	},
 ];
 
-/** One release. `features` lists what it includes, grouped, as the changelog page shows it. */
 export const changelog: {
 	version: string;
 	date: string;
 	description: string;
 	features?: { title: string; items: string[] }[];
 }[] = [
+	{
+		version: "1.0.0",
+		date: "16 Nov 2026",
+		description: "Password-protected share links, a new welcome flow, and a reorganised menu and Settings.",
+		features: [
+			{
+				title: "Cloud",
+				items: [
+					"Share links can be protected with a password.",
+					"The Cloud pane in Settings has a setup switch and titled sections.",
+					"FrameKit no longer asks for the Keychain when it only checks whether Cloud is set up.",
+				],
+			},
+			{
+				title: "Welcome",
+				items: [
+					"An animated intro plays before the permissions page.",
+					"A shortcut guide is the welcome window's second page.",
+					"Every page has the same header style, step dots and its own scene.",
+				],
+			},
+			{
+				title: "Menu and Settings",
+				items: [
+					"The menu bar menu is grouped into sections and submenus, with an icon on every item.",
+					"Settings has one pane per job, with Back and Forward in the header.",
+					"Capture History has Back and Forward in its header and coloured icon tiles in its sidebar.",
+				],
+			},
+			{
+				title: "Recording and Studio",
+				items: [
+					"A recorded window stays still while its menus are open.",
+					"Motion blur is off by default in Studio.",
+					"The camera preview in Studio is sized from the screen track.",
+				],
+			},
+		],
+	},
+	{
+		version: "0.2.1",
+		date: "14 Nov 2026",
+		description: "Safer release signing, and separate Production and Preview update channels.",
+		features: [
+			{
+				title: "Updates",
+				items: [
+					"Choose Production or Preview in Settings ▸ Updates. Preview follows main; Production follows tagged releases.",
+					"Release builds reject bad Developer ID certificates earlier, so a bad secret fails in CI instead of midway through notarization.",
+				],
+			},
+		],
+	},
+	{
+		version: "0.2.0",
+		date: "14 Nov 2026",
+		description: "Sparkle auto-updates, agents that can drive FrameKit, Studio polish, and a clearer Settings layout.",
+		features: [
+			{
+				title: "Updates",
+				items: [
+					"FrameKit checks for updates over Sparkle. Tagged releases publish a notarized build automatically.",
+				],
+			},
+			{
+				title: "Agents",
+				items: [
+					"Coding agents can plan and record a Walkthrough over MCP, and edit the recording open in Studio.",
+					"An Agents pane in Settings installs the MCP config for Cursor, Claude Code, and Codex.",
+				],
+			},
+			{
+				title: "Studio and editor",
+				items: [
+					"Studio keeps edits per recording, with stronger auto-zoom after an early save.",
+					"Framed screenshots can use 3D placement. App and menu bar icons are refreshed.",
+				],
+			},
+			{
+				title: "Capture",
+				items: [
+					"Scrolling capture stitches more reliably, with a live preview and a dimmed overlay while you scroll.",
+				],
+			},
+		],
+	},
 	{
 		version: "0.1",
 		date: "25 Oct 2026",
@@ -119,7 +199,7 @@ export const changelog: {
 			{
 				title: "Screen recording",
 				items: [
-					"Record an area, a window or the whole screen.",
+					"Record an area, a window or the full screen.",
 					"Camera, microphone and system audio, with a countdown and a cursor highlight.",
 					"The capture bar stays open and follows the mouse to whichever screen it's on.",
 					"The camera bubble shows while you record but stays out of the recording.",

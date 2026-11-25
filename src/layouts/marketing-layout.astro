@@ -7,11 +7,14 @@ import { frame } from "../config/frame";
 interface Props {
 	title?: string;
 	description?: string;
-	/** The page opens on the full-bleed dark hero scene, so the header starts out white. */
-	scene?: boolean;
+	noindex?: boolean;
 }
 
-const { title = "FrameKit — Screenshots and screen recordings for Mac", description = frame.description, scene = false } = Astro.props;
+const {
+	title = "FrameKit — Screenshots and screen recordings for Mac",
+	description = frame.description,
+	noindex = false,
+} = Astro.props;
 ---
 
 <!doctype html>
@@ -20,15 +23,15 @@ const { title = "FrameKit — Screenshots and screen recordings for Mac", descri
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="description" content={description} />
-		<meta name="theme-color" content="#ffffff" />
+		<meta name="theme-color" content="#fdfdfc" />
+		{noindex && <meta name="robots" content="noindex" />}
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" type="image/png" href="/images/frame-icon.png" />
 		<link rel="apple-touch-icon" href="/images/frame-icon.png" />
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap" rel="stylesheet" />
+		<link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin />
 		<title>{title}</title>
 	</head>
-	<body class:list={{ "has-scene": scene }}>
+	<body>
 		<a class="sr-only" href="#main">Skip to content</a>
 		<Header />
 		<main id="main">
@@ -37,32 +40,3 @@ const { title = "FrameKit — Screenshots and screen recordings for Mac", descri
 		<Footer />
 	</body>
 </html>
-
-<style is:global>
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		padding: 0;
-		margin: -1px;
-		overflow: hidden;
-		clip: rect(0, 0, 0, 0);
-		white-space: nowrap;
-		border: 0;
-	}
-
-	.sr-only:focus {
-		position: fixed;
-		top: 1rem;
-		left: 1rem;
-		z-index: 50;
-		width: auto;
-		height: auto;
-		margin: 0;
-		padding: 0.75rem 1rem;
-		clip: auto;
-		background: #292524;
-		color: #fff0df;
-		border-radius: 999px;
-	}
-</style>

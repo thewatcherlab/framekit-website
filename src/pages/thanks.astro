@@ -1,0 +1,29 @@
+---
+import MarketingLayout from "../layouts/marketing-layout.astro";
+import { frame } from "../config/frame";
+---
+
+<MarketingLayout title="Thanks — FrameKit" description="Thanks for buying FrameKit.">
+	<article class="prose-page">
+		<h1>Thanks for buying FrameKit</h1>
+		<p>Polar just emailed your Mac zip. Unzip it, drag FrameKit to Applications, and launch it from the menu bar.</p>
+		<p class="muted">{frame.requirement}</p>
+		<p>
+			See the <a href="/download">install guide</a>, or re-download anytime from the link in your receipt email.
+		</p>
+		<p id="checkout-ref" class="muted" hidden></p>
+		<p class="muted">
+			Need help? Email <a href={`mailto:${frame.email}`}>{frame.email}</a>.
+		</p>
+	</article>
+</MarketingLayout>
+
+<script>
+	const params = new URLSearchParams(window.location.search);
+	const id = params.get("checkout_id");
+	const el = document.getElementById("checkout-ref");
+	if (id && el) {
+		el.hidden = false;
+		el.textContent = `Order ${id}`;
+	}
+</script>

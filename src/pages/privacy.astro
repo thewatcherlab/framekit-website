@@ -3,18 +3,16 @@ import MarketingLayout from "../layouts/marketing-layout.astro";
 import { frame } from "../config/frame";
 ---
 
-<MarketingLayout title="Privacy — FrameKit" description="FrameKit does not collect personal data.">
+<MarketingLayout title="Privacy — FrameKit" description="FrameKit collects no personal data.">
 	<article class="prose-page">
 		<h1>Privacy</h1>
-		<p>FrameKit collects no data. No analytics.</p>
+		<p>FrameKit collects no data and runs no analytics.</p>
 		<p>
-			Your screenshots and recordings stay on your Mac, in the folder you choose. The only time FrameKit sends
-			anything over the network is when you upload a capture to your own Cloudflare R2 or S3-compatible bucket.
-			Those credentials stay in your Keychain.
+			Captures stay on your Mac. Cloud uploads go straight to your own Cloudflare R2 or S3 bucket using keys stored in
+			your Keychain. Captions run on-device.
 		</p>
-		<p>Captions in Recorder Studio are made on your Mac with Apple’s on-device speech recognition.</p>
 		<p class="muted">
-			Questions go to <a href={`mailto:${frame.email}`}>{frame.email}</a>.
+			Questions: <a href={`mailto:${frame.email}`}>{frame.email}</a>.
 		</p>
 	</article>
 </MarketingLayout>

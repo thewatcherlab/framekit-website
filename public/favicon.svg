@@ -1,12 +1,74 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="stem" x1="0" y1="5" x2="0" y2="27" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#c6b3ff"/>
-      <stop offset=".45" stop-color="#8f62f8"/>
-      <stop offset="1" stop-color="#5b21b6"/>
+    <clipPath id="orb-clip">
+      <circle cx="256" cy="256" r="236" />
+    </clipPath>
+
+    <linearGradient id="orb-base" x1="20%" y1="8%" x2="72%" y2="96%">
+      <stop offset="0%" stop-color="#e5d7ff" />
+      <stop offset="30%" stop-color="#d2beff" />
+      <stop offset="60%" stop-color="#b598ff" />
+      <stop offset="84%" stop-color="#926fff" />
+      <stop offset="100%" stop-color="#774ffc" />
     </linearGradient>
+
+    <radialGradient id="orb-lumen-tl" cx="30%" cy="28%" r="68%">
+      <stop offset="0%" stop-color="#f1e8ff" stop-opacity="0.88" />
+      <stop offset="38%" stop-color="#dfceff" stop-opacity="0.58" />
+      <stop offset="72%" stop-color="#c3a8ff" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#a78bfa" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="orb-veil-r" cx="82%" cy="44%" r="58%">
+      <stop offset="0%" stop-color="#cfc3ff" stop-opacity="0.72" />
+      <stop offset="52%" stop-color="#b6a0ff" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#774ffc" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="orb-bottom" cx="54%" cy="102%" r="56%">
+      <stop offset="0%" stop-color="#6338f0" stop-opacity="0.92" />
+      <stop offset="34%" stop-color="#774ffc" stop-opacity="0.62" />
+      <stop offset="68%" stop-color="#9675ff" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#774ffc" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="orb-fresnel" cx="50%" cy="48%" r="50%">
+      <stop offset="82%" stop-color="#774ffc" stop-opacity="0" />
+      <stop offset="92%" stop-color="#8766fc" stop-opacity="0.20" />
+      <stop offset="97.5%" stop-color="#6e46f5" stop-opacity="0.44" />
+      <stop offset="100%" stop-color="#5d33e8" stop-opacity="0.58" />
+    </radialGradient>
+
+    <linearGradient id="orb-rim-stroke" x1="16%" y1="10%" x2="82%" y2="94%">
+      <stop offset="0%" stop-color="#bda4ff" stop-opacity="0.78" />
+      <stop offset="46%" stop-color="#a283ff" stop-opacity="0.62" />
+      <stop offset="80%" stop-color="#774ffc" stop-opacity="0.86" />
+      <stop offset="100%" stop-color="#6338f0" stop-opacity="0.95" />
+    </linearGradient>
+
+    <linearGradient id="orb-top-lip" x1="22%" y1="4%" x2="62%" y2="42%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.48" />
+      <stop offset="55%" stop-color="#f3effe" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#f3effe" stop-opacity="0" />
+    </linearGradient>
+
+    <filter id="rim-blur" x="-15%" y="-15%" width="130%" height="130%">
+      <feGaussianBlur stdDeviation="8" />
+    </filter>
+    <filter id="lip-blur" x="-15%" y="-15%" width="130%" height="130%">
+      <feGaussianBlur stdDeviation="10" />
+    </filter>
   </defs>
-  <rect width="32" height="32" rx="8" fill="#17151f"/>
-  <path d="M10.8 25.2V11.2a4 4 0 0 1 4-4h7" fill="none" stroke="url(#stem)" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="18.7" cy="17.1" r="2.7" fill="#ede9fe"/>
+
+  <g clip-path="url(#orb-clip)">
+    <circle cx="256" cy="256" r="236" fill="url(#orb-base)" />
+    <circle cx="256" cy="256" r="236" fill="url(#orb-veil-r)" />
+    <circle cx="256" cy="256" r="236" fill="url(#orb-lumen-tl)" />
+    <circle cx="256" cy="256" r="220" fill="none" stroke="url(#orb-top-lip)" stroke-width="26" filter="url(#lip-blur)" />
+    <circle cx="256" cy="256" r="236" fill="url(#orb-bottom)" />
+    <circle cx="256" cy="256" r="236" fill="url(#orb-fresnel)" />
+    <circle cx="256" cy="256" r="233" fill="none" stroke="url(#orb-rim-stroke)" stroke-width="11" opacity="0.54" filter="url(#rim-blur)" />
+  </g>
+
+  <circle cx="256" cy="256" r="235.25" fill="none" stroke="url(#orb-rim-stroke)" stroke-width="2" opacity="0.52" />
 </svg>

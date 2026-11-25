@@ -2,23 +2,34 @@
 import MarketingLayout from "../layouts/marketing-layout.astro";
 import AccordionItem from "../components/marketing/accordion-item.astro";
 import { faqs, frame } from "../config/frame";
+
+const faqGroups = [
+	{ label: "Pricing & install", items: faqs.slice(0, 3) },
+	{ label: "Capture & recording", items: faqs.slice(3, 8) },
+	{ label: "Cloud, privacy & support", items: faqs.slice(8) },
+];
 ---
 
 <MarketingLayout title="FAQs — FrameKit" description="Frequently asked questions about FrameKit.">
 	<article class="prose-page">
 		<h1>FAQs</h1>
-		<div class="accordion">
-			{
-				faqs.map((item, index) => (
-					<AccordionItem title={item.q} open={index === 0}>
-						<p>
-							{item.a}{" "}
-							{item.href && item.link && <a href={item.href}>{item.link}</a>}
-						</p>
-					</AccordionItem>
-				))
-			}
-		</div>
+		{
+			faqGroups.map((group, groupIndex) => (
+				<div class="faq-group">
+					<p class="faq-group-label">{group.label}</p>
+					<div class="accordion">
+						{group.items.map((item, itemIndex) => (
+							<AccordionItem title={item.q} open={groupIndex === 0 && itemIndex === 0}>
+								<p>
+									{item.a}{" "}
+									{item.href && item.link && <a href={item.href}>{item.link}</a>}
+								</p>
+							</AccordionItem>
+						))}
+					</div>
+				</div>
+			))
+		}
 		<h2>Other questions</h2>
 		<p>
 			Email <a href={`mailto:${frame.email}`}>{frame.email}</a>.

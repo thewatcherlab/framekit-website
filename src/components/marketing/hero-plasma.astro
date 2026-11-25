@@ -1,0 +1,314 @@
+---
+---
+
+<div class="hero-plasma-wrap" aria-hidden="true">
+	<canvas class="hero-plasma" data-plasma></canvas>
+</div>
+
+<script>
+	const canvas = document.querySelector<HTMLCanvasElement>("[data-plasma]");
+	const gl =
+		canvas?.getContext("webgl2", { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" }) ||
+		canvas?.getContext("webgl", { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" });
+
+	if (canvas && gl) {
+		const vertSrc = `
+			attribute vec2 aPos;
+			varying vec2 vUv;
+			void main() {
+				vUv = aPos * 0.5 + 0.5;
+				gl_Position = vec4(aPos, 0.0, 1.0);
+			}
+		`;
+
+		const fragSrc = `
+			precision highp float;
+			varying vec2 vUv;
+			uniform vec2 uRes;
+			uniform float uTime;
+			uniform vec2 uPointer;
+
+			float hash2(vec2 p) {
+				vec2 q = fract(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))));
+				q += dot(q, q + 45.32);
+				return fract(q.x * q.y);
+			}
+
+			float vnoise(vec2 p) {
+				vec2 i = floor(p);
+				vec2 f = fract(p);
+				vec2 u = f * f * (3.0 - 2.0 * f);
+				float a = hash2(i);
+				float b = hash2(i + vec2(1.0, 0.0));
+				float c = hash2(i + vec2(0.0, 1.0));
+				float d = hash2(i + vec2(1.0, 1.0));
+				return mix(mix(a, b, u.x), mix(c, d, u.x), u.y) * 2.0 - 1.0;
+			}
+
+			float hash12(vec2 p) {
+				vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+				p3 += dot(p3, p3.yzx + 33.33);
+				return fract((p3.x + p3.y) * p3.z);
+			}
+
+			void main() {
+				float aspect = uRes.x / max(uRes.y, 1.0);
+				vec2 uv = vUv;
+
+				float effAspect = min(aspect, 1.85);
+				vec2 p = vec2((uv.x - 0.5) * effAspect, uv.y - 0.48);
+
+				vec2 ptr = vec2((uPointer.x - 0.5) * effAspect, uPointer.y - 0.48);
+				float ptrDist2 = dot(p - ptr, p - ptr);
+				p += (p - ptr) * (0.032 * exp(-ptrDist2 * 4.5));
+
+				float t = uTime * 0.32;
+
+				float ca = 0.883;
+				float sa = -0.469;
+				vec2 q = vec2(p.x * ca - p.y * sa, p.x * sa + p.y * ca);
+
+				vec3 col = vec3(0.024, 0.023, 0.038);
+
+				vec2 tlPos = vec2((uv.x + 0.03) * aspect * 0.92, (uv.y - 0.98) * 1.65);
+				float tlR2 = dot(tlPos, tlPos);
+				float tlGlow = exp(-tlR2 * 4.0);
+				float tlCore = exp(-tlR2 * 10.5);
+				vec3 tlCol = mix(vec3(0.88, 0.25, 0.32), vec3(1.0, 0.84, 0.38), clamp(tlCore * 1.3, 0.0, 1.0));
+				col += tlCol * tlGlow * 0.65;
+
+				float xB = q.x * 1.38;
+				float leftPeak = 0.145 * exp(-pow((xB + 0.54) / 0.22, 2.0));
+				float midPeak = 0.135 * exp(-pow((xB - 0.10) / 0.28, 2.0));
+				float rightPeak = 0.105 * exp(-pow((xB - 0.72) / 0.36, 2.0));
+				float undulB = 0.042 * sin(xB * 5.0 - t * 0.45) + 0.028 * vnoise(vec2(xB * 1.5 - t * 0.2, t * 0.15));
+				float crestB = 0.045 + leftPeak + midPeak + rightPeak + undulB;
+
+				float dB = q.y - crestB;
+				float dofW = mix(0.024, 0.068, smoothstep(-0.55, 0.45, xB));
+				float rimB = exp(-pow(dB / dofW, 2.0));
+				float bodyB = exp(-pow((dB + 0.085) / (dofW * 2.6), 2.0)) * smoothstep(0.07, -0.03, dB);
+
+				float vBc = -pow(abs(min(0.0, dB)) + 0.015, 0.78);
+				float leftFocus = smoothstep(0.02, -0.62, xB);
+				float sharpB = mix(2.2, 5.5, smoothstep(-0.006, -0.07, dB));
+				float filB = pow(0.5 + 0.5 * sin(vBc * 135.0 + vnoise(vec2(xB * 2.2, vBc * 6.0)) * 1.8 - t * 0.5), sharpB);
+				filB *= smoothstep(0.015, -0.008, dB) * smoothstep(-0.32, -0.02, dB) * leftFocus;
+
+				float waveBHue = 0.5 + 0.5 * sin(xB * 2.4 - t * 0.25 + dB * 4.0);
+				vec3 colB = mix(vec3(0.22, 0.32, 0.92), vec3(0.34, 0.88, 0.95), waveBHue);
+				float emeraldZone = exp(-pow((xB - 0.06) / 0.26, 2.0)) * exp(-pow((dB + 0.04) / 0.07, 2.0));
+				colB = mix(colB, vec3(0.38, 0.92, 0.70), emeraldZone * 0.65);
+
+				float leftSlope = smoothstep(-0.42, -0.78, xB);
+				vec3 warmFlank = mix(vec3(0.96, 0.34, 0.28), vec3(1.0, 0.78, 0.34), 0.5 + 0.5 * sin(vBc * 85.0 + xB * 3.0));
+				colB = mix(colB, warmFlank, leftSlope * 0.92);
+
+				float leftTip = exp(-pow((xB + 0.49) / 0.13, 2.0)) * exp(-pow(dB / 0.026, 2.0));
+
+				col += colB * (bodyB * 0.60 + rimB * 0.72 + filB * 0.78);
+				col += vec3(0.68, 0.84, 1.0) * leftTip * 0.68;
+
+				float emberWave = 0.5 + 0.5 * sin(xB * 7.5 - t * 0.4);
+				float emberEnv = exp(-pow((dB + 0.13) / 0.045, 2.0)) * smoothstep(-0.55, 0.35, xB);
+				col += vec3(0.96, 0.54, 0.26) * pow(emberWave, 4.0) * emberEnv * 0.34;
+
+				float xA = q.x * 1.32 - 0.04;
+				float hill1 = 0.082 * exp(-pow((xA + 0.36) / 0.28, 2.0));
+				float hill2 = 0.118 * exp(-pow((xA - 0.22) / 0.26, 2.0));
+				float hill3 = 0.095 * exp(-pow((xA - 0.82) / 0.32, 2.0));
+				float nA1 = vnoise(vec2(xA * 1.15 - t * 0.22, t * 0.14));
+				float nA2 = vnoise(vec2(xA * 2.4 + t * 0.28, 3.7));
+				float crestA = -0.15 + hill1 + hill2 + hill3 + 0.046 * sin(xA * 3.8 - t * 0.45) + 0.028 * nA1;
+				float slopeA = cos(xA * 3.8 - t * 0.45) * 0.18 - (xA - 0.22) * hill2 * 4.5 - (xA + 0.36) * hill1 * 3.8;
+
+				float dA = q.y - crestA;
+
+				float occludeA = smoothstep(0.018, -0.025, dA) * smoothstep(-0.46, -0.08, dA);
+				col *= mix(1.0, 0.08, occludeA);
+
+				float aboveCut = smoothstep(0.015, -0.003, dA);
+				float bellyFade = smoothstep(-0.42, -0.02, dA);
+				float waveMask = aboveCut * bellyFade;
+
+				float warpEnv = smoothstep(0.0, -0.075, dA);
+				float flowWarp = (
+					0.016 * vnoise(vec2(xA * 2.0 - t * 0.3, dA * 5.0)) +
+					0.007 * vnoise(vec2(xA * 4.2 + t * 0.35, dA * 10.0))
+				) * warpEnv;
+				float vContour = min(0.0, dA + flowWarp);
+
+				float vCurved = -pow(abs(vContour) + 0.012, 0.76);
+
+				float sharp1 = mix(2.4, 7.0, smoothstep(-0.004, -0.065, dA));
+				float sharp2 = mix(2.8, 10.0, smoothstep(-0.006, -0.085, dA));
+
+				float p1 = vCurved * 210.0 + vnoise(vec2(xA * 1.6 - t * 0.35, vCurved * 6.0)) * 1.8;
+				float s1 = pow(0.5 + 0.5 * sin(p1), sharp1);
+				float env1 = smoothstep(-0.18, 0.62, vnoise(vec2(xA * 2.4 - t * 0.7 + vCurved * 8.0, vCurved * 18.0)));
+
+				float p2 = vCurved * 330.0 + vnoise(vec2(xA * 2.6 + t * 0.3, vCurved * 9.0)) * 2.0;
+				float s2 = pow(0.5 + 0.5 * sin(p2), sharp2);
+				float env2 = smoothstep(0.02, 0.74, vnoise(vec2(xA * 3.5 - t * 0.95 - vCurved * 10.0, vCurved * 26.0 + 7.3)));
+
+				float p3 = vCurved * 95.0 + nA2 * 1.2;
+				float s3 = pow(0.5 + 0.5 * sin(p3), 2.8);
+				float env3 = 0.55 + 0.45 * vnoise(vec2(xA * 1.5 - t * 0.4, vCurved * 8.0));
+
+				float shoulder = smoothstep(-0.075, -0.002, dA) * aboveCut;
+				float crestHighlight = smoothstep(-0.25, 0.45, slopeA + 0.22);
+
+				float filamentIntensity = (s1 * env1 * 1.28 + s2 * env2 * 1.08 + s3 * env3 * 0.30) * waveMask;
+
+				vec3 brandPurple = vec3(0.52, 0.32, 0.98);
+				vec3 deepIndigo = vec3(0.18, 0.14, 0.64);
+				vec3 electricCyan = vec3(0.38, 0.86, 0.98);
+				vec3 brandGold = vec3(0.99, 0.82, 0.36);
+				vec3 warmAmber = vec3(0.98, 0.48, 0.22);
+				vec3 roseMagenta = vec3(0.94, 0.32, 0.66);
+				vec3 emeraldTeal = vec3(0.28, 0.88, 0.66);
+
+				float strandHue = 0.5 + 0.5 * sin(vCurved * 75.0 + xA * 1.4 + nA1 * 1.5);
+				float strandHue2 = 0.5 + 0.5 * cos(vCurved * 120.0 - xA * 1.8);
+
+				vec3 fCol = mix(deepIndigo, brandPurple, strandHue);
+				fCol = mix(fCol, roseMagenta, strandHue2 * 0.62 * smoothstep(-0.24, -0.02, dA));
+
+				float goldMask = smoothstep(0.22, 0.78, sin(vCurved * 88.0 + xA * 2.2)) * smoothstep(-0.34, -0.012, dA);
+				fCol = mix(fCol, mix(warmAmber, brandGold, strandHue), goldMask * 0.85);
+
+				float blCyan = smoothstep(0.05, -0.62, xA) * smoothstep(-0.28, -0.01, dA);
+				fCol = mix(fCol, mix(emeraldTeal, electricCyan, strandHue2), blCyan * 0.72);
+
+				float centralPeak = exp(-pow((xA - 0.18) / 0.22, 2.0));
+				vec3 shoulderCol = mix(electricCyan, vec3(0.76, 0.70, 1.0), 0.42);
+				shoulderCol = mix(shoulderCol, vec3(1.0, 0.88, 0.62), centralPeak * 0.82);
+				fCol = mix(fCol, shoulderCol, shoulder * 0.78);
+
+				vec3 subCol = mix(vec3(0.06, 0.04, 0.16), vec3(0.24, 0.16, 0.52), shoulder);
+				subCol = mix(subCol, vec3(0.45, 0.24, 0.18), goldMask * 0.30);
+				subCol = mix(subCol, vec3(0.55, 0.35, 0.20), centralPeak * shoulder * 0.45);
+
+				float rimEnv = exp(-pow((dA + 0.008) / 0.015, 2.0)) * (0.45 + 0.55 * crestHighlight);
+				float rimSpark = exp(-pow((dA + 0.005) / 0.006, 2.0)) * (0.45 + 0.55 * s1) * crestHighlight;
+				float haloA = exp(-pow(dA / 0.046, 2.0)) * 0.26;
+
+				col += subCol * waveMask * 0.68;
+				col += fCol * filamentIntensity * 1.18;
+				col += shoulderCol * (rimEnv * 0.60 + rimSpark * 0.65);
+				col += mix(brandPurple, electricCyan, 0.5) * haloA;
+
+				float xC = q.x * 1.42 + 0.25;
+				float crestC = -0.35 + 0.065 * sin(xC * 3.1 - t * 0.42) + 0.025 * vnoise(vec2(xC * 1.5, 6.2));
+				float dC = q.y - crestC;
+				float maskC = smoothstep(0.025, -0.005, dC) * smoothstep(-0.20, -0.02, dC);
+				float vC = -pow(abs(min(0.0, dC)) + 0.012, 0.76);
+				float sharpC = mix(2.2, 6.0, smoothstep(-0.004, -0.05, dC));
+				float filC = pow(0.5 + 0.5 * sin(vC * 175.0 + vnoise(vec2(xC * 2.0, vC * 8.0)) * 1.6), sharpC) * maskC;
+				float envC = smoothstep(-0.1, 0.7, vnoise(vec2(xC * 2.6 - t * 0.6, vC * 18.0)));
+				float rimC = exp(-pow((dC + 0.008) / 0.020, 2.0));
+				vec3 colC = mix(brandPurple, mix(warmAmber, electricCyan, 0.5 + 0.5 * sin(xC * 2.0)), 0.55);
+				col += colC * (filC * envC * 0.68 + rimC * 0.26);
+
+				vec2 textZone = (uv - vec2(0.5, 0.79)) * vec2(1.25, 2.1);
+				float textCalm = exp(-dot(textZone, textZone) * 2.6);
+				col = mix(col, vec3(0.028, 0.027, 0.045), textCalm * 0.48);
+
+				col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+
+				float grain = (hash12(gl_FragCoord.xy + fract(uTime) * 137.0) - 0.5) * 0.015;
+				col = clamp(col + grain, 0.0, 1.0);
+
+				gl_FragColor = vec4(col, 1.0);
+			}
+		`;
+
+		const compile = (type: number, src: string) => {
+			const sh = gl.createShader(type)!;
+			gl.shaderSource(sh, src);
+			gl.compileShader(sh);
+			return sh;
+		};
+
+		const prog = gl.createProgram()!;
+		gl.attachShader(prog, compile(gl.VERTEX_SHADER, vertSrc));
+		gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fragSrc));
+		gl.linkProgram(prog);
+
+		if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+			gl.useProgram(prog);
+			const buf = gl.createBuffer();
+			gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+			gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+			const loc = gl.getAttribLocation(prog, "aPos");
+			gl.enableVertexAttribArray(loc);
+			gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+			const uRes = gl.getUniformLocation(prog, "uRes");
+			const uTime = gl.getUniformLocation(prog, "uTime");
+			const uPointer = gl.getUniformLocation(prog, "uPointer");
+
+			const resize = () => {
+				const dpr = Math.min(window.devicePixelRatio || 1, 2);
+				const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
+				const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+				if (canvas.width !== w || canvas.height !== h) {
+					canvas.width = w;
+					canvas.height = h;
+					gl.viewport(0, 0, w, h);
+				}
+				gl.uniform2f(uRes, w, h);
+			};
+
+			const pointer = { x: 0.5, y: 0.5, targetX: 0.5, targetY: 0.5 };
+			window.addEventListener(
+				"pointermove",
+				(e) => {
+					const rect = canvas.getBoundingClientRect();
+					if (e.clientY >= rect.top && e.clientY <= rect.bottom && rect.width > 0 && rect.height > 0) {
+						pointer.targetX = (e.clientX - rect.left) / rect.width;
+						pointer.targetY = 1.0 - (e.clientY - rect.top) / rect.height;
+					}
+				},
+				{ passive: true },
+			);
+
+			const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+			const start = performance.now();
+			const timeOffset = 14.2;
+			let raf = 0;
+			let visible = true;
+
+			const draw = (now: number) => {
+				resize();
+				pointer.x += (pointer.targetX - pointer.x) * 0.06;
+				pointer.y += (pointer.targetY - pointer.y) * 0.06;
+				gl.uniform1f(uTime, timeOffset + (still.matches ? 0 : (now - start) / 1000));
+				gl.uniform2f(uPointer, pointer.x, pointer.y);
+				gl.drawArrays(gl.TRIANGLES, 0, 3);
+				canvas.classList.add("is-ready");
+			};
+
+			const loop = (now: number) => {
+				draw(now);
+				raf = requestAnimationFrame(loop);
+			};
+
+			const run = () => {
+				cancelAnimationFrame(raf);
+				if (still.matches) draw(performance.now());
+				else if (visible && !document.hidden) raf = requestAnimationFrame(loop);
+			};
+
+			new IntersectionObserver(([entry]) => {
+				visible = !!entry?.isIntersecting;
+				run();
+			}).observe(canvas);
+
+			document.addEventListener("visibilitychange", run);
+			still.addEventListener("change", run);
+			window.addEventListener("resize", () => still.matches && draw(performance.now()));
+			run();
+		}
+	}
+</script>
